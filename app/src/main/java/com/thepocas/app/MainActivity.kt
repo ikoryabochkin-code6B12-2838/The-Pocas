@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,9 +51,20 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun PocasApp() {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("the_pocas_save", 0) }
     var tab by remember { mutableStateOf("Главная") }
-    var balance by remember { mutableIntStateOf(2500) }
-    var inventory by remember { mutableStateOf(listOf<Skin>()) }
+    var balance by remember { mutableIntStateOf(prefs.getInt("balance", 2500)) }
+    var inventory by remember {
+        mutableStateOf(prefs.getString("inventory", "")!!.split(",")
+            .mapNotNull { it.toIntOrNull() }
+            .mapNotNull { catalog.getOrNull(it) })
+    }
+    LaunchedEffect(balance, inventory) {
+        prefs.edit().putInt("balance", balance)
+            .putString("inventory", inventory.joinToString(",") { catalog.indexOf(it).toString() })
+            .apply()
+    }
     var message by remember { mutableStateOf("Добро пожаловать в THE POCAS") }
     var selected by remember { mutableStateOf<Skin?>(null) }
 
